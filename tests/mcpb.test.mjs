@@ -167,6 +167,53 @@ test("server treats empty or unsubstituted ${user_config.api_key} as keyless mod
   }
 });
 
+test("server falls back to WIKIVECTORS_API_KEY, prioritizes WIKIVECTORS_KEY, and trims quotes/Bearer", async () => {
+  const seen = [];
+  const mock = await startMockServer((req, res) => {
+    let body = "";
+    req.on("data", (c) => (body += c));
+    req.on("end", () => {
+      const msg = JSON.parse(body);
+      seen.push({ headers: req.headers });
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ jsonrpc: "2.0", id: msg.id, result: { ok: true } }));
+    });
+  });
+
+  try {
+    // Fallback to WIKIVECTORS_API_KEY when WIKIVECTORS_KEY is literal ${user_config.api_key} or whitespace
+    for (const rawPrimary of ["", "   ", "${user_config.api_key}"]) {
+      seen.length = 0;
+      const res = await runServer(
+        [{ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }],
+        {
+          WIKIVECTORS_BASE_URL: mock.url,
+          WIKIVECTORS_KEY: rawPrimary,
+          WIKIVECTORS_API_KEY: 'Bearer "wv_live_alias123"',
+        }
+      );
+      assert.equal(res.code, 0);
+      assert.equal(seen[0].headers.authorization, "Bearer wv_live_alias123");
+      assert.equal(seen[0].headers["x-wikivectors-keyless"], undefined);
+    }
+
+    // Precedence: WIKIVECTORS_KEY wins over WIKIVECTORS_API_KEY
+    seen.length = 0;
+    const res2 = await runServer(
+      [{ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} }],
+      {
+        WIKIVECTORS_BASE_URL: mock.url,
+        WIKIVECTORS_KEY: '  "Bearer wv_live_primary123"  ',
+        WIKIVECTORS_API_KEY: "wv_live_alias123",
+      }
+    );
+    assert.equal(res2.code, 0);
+    assert.equal(seen[0].headers.authorization, "Bearer wv_live_primary123");
+  } finally {
+    await mock.close();
+  }
+});
+
 test("server returns clear non-leaking error on 401 and -32700 on invalid JSON", async () => {
   const mock = await startMockServer((req, res) => {
     req.resume();

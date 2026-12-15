@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1 (2026-12-15)
+
+- Added `WIKIVECTORS_API_KEY` fallback alongside `WIKIVECTORS_KEY` in `server/index.mjs` while keeping `WIKIVECTORS_KEY` primary and trimming surrounding quotes and optional `Bearer ` prefixes.
+
 ## 0.2.0 (2026-12-15)
 
 - Added MCP `2026-07-28` + `2025-11-25` parity: tracks the negotiated `MCP-Protocol-Version` from `initialize` and forwards it on every subsequent request, serializing pipelined calls behind any in-flight `initialize`.

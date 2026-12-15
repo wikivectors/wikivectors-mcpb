@@ -4,7 +4,7 @@
 // to https://wikivectors.com/mcp on Claude Desktop's built-in Node.js runtime.
 import { createInterface } from "node:readline";
 
-const VERSION = "0.2.0";
+const VERSION = "0.2.1";
 
 function unquote(v) {
   v = v.trim();
@@ -35,7 +35,7 @@ function netReason(e) {
   return (e && e.message) || "network error";
 }
 
-const key = resolveKey(process.env.WIKIVECTORS_KEY);
+const key = resolveKey(process.env.WIKIVECTORS_KEY) || resolveKey(process.env.WIKIVECTORS_API_KEY);
 const url = (process.env.WIKIVECTORS_BASE_URL || "https://wikivectors.com").replace(/\/+$/, "") + "/mcp";
 
 const cleanWhy = (why) => (why || "").replace(/\s*Check or make a key at \S+/i, "").trim();
