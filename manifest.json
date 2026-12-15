@@ -1,0 +1,156 @@
+{
+  "manifest_version": "0.3",
+  "name": "wikivectors",
+  "display_name": "WikiVectors",
+  "version": "0.1.0",
+  "description": "Fresh English Wikipedia for Claude Desktop: search, cited answers, batch claim checks, infobox facts, tables, and edits within the hour.",
+  "long_description": "WikiVectors connects Claude Desktop to current English Wikipedia, updated within the hour of edits.\n\n- **11 MCP tools** covering hybrid search, short cited answers, batch claim verification (up to 10 typed checks per call), full pages, infobox facts, structured tables, entity disambiguation, title prefix/wildcard listings, semantic similarity, change feeds, and page watches.\n- **Trustworthy citations**: every passage includes its Wikipedia link, exact revision permalink, and CC BY-SA 4.0 attribution.\n- **Zero setup friction**: runs on Claude Desktop's built-in Node.js runtime with zero npm dependencies. Your optional API key is stored in the OS keychain (1,000 free searches/month at https://wikivectors.com/account). Leave the key blank to try `search_wikipedia` and `get_pages` with no key (500/hour), or ask Claude to call `get_key`.",
+  "author": {
+    "name": "WikiVectors",
+    "email": "matt@bidwellhq.com",
+    "url": "https://wikivectors.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/wikivectors/wikivectors-mcpb.git"
+  },
+  "homepage": "https://wikivectors.com",
+  "documentation": "https://wikivectors.com/docs/mcp",
+  "support": "https://github.com/wikivectors/wikivectors-mcpb/issues",
+  "icon": "icon.png",
+  "license": "MIT",
+  "privacy_policies": [
+    "https://wikivectors.com/privacy"
+  ],
+  "keywords": [
+    "wikipedia",
+    "search",
+    "rag",
+    "fact-check",
+    "citations",
+    "research",
+    "knowledge",
+    "mcp"
+  ],
+  "compatibility": {
+    "claude_desktop": ">=0.10.0",
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
+    "runtimes": {
+      "node": ">=18.0.0"
+    }
+  },
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.mjs",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/server/index.mjs"
+      ],
+      "env": {
+        "WIKIVECTORS_KEY": "${user_config.api_key}"
+      }
+    }
+  },
+  "user_config": {
+    "api_key": {
+      "type": "string",
+      "title": "WikiVectors API Key",
+      "description": "Optional. Get a free key (1,000 searches/month, no card) at https://wikivectors.com/account. Leave blank for keyless free tries (search and page lookup, 500/hour) or ask Claude to run get_key.",
+      "sensitive": true,
+      "required": false
+    }
+  },
+  "tools": [
+    {
+      "name": "search_wikipedia",
+      "description": "Search current English Wikipedia by meaning and keywords; returns ranked paragraphs with links, revisions, and attribution."
+    },
+    {
+      "name": "answer_question",
+      "description": "Get a short cited answer from Wikipedia, or batch-check up to 10 typed claims in one call; says no answer rather than guess."
+    },
+    {
+      "name": "get_pages",
+      "description": "Fetch up to 20 English Wikipedia pages by title, Wikidata ID, page ID, or URL, optionally full text or as_of a past date."
+    },
+    {
+      "name": "get_page_facts",
+      "description": "Return a Wikipedia page's structured infobox facts (dates, founders, population, links) with exact revision permalink."
+    },
+    {
+      "name": "get_page_tables",
+      "description": "Return structured wikitables from a Wikipedia page (merged cells expanded) as readable text."
+    },
+    {
+      "name": "identify",
+      "description": "Disambiguate a person, place, or organization name into the exact English Wikipedia page."
+    },
+    {
+      "name": "find_titles",
+      "description": "List real Wikipedia page titles matching a prefix or wildcard pattern, sorted by popularity, newest edit, or title."
+    },
+    {
+      "name": "find_similar",
+      "description": "Find the closest Wikipedia pages by meaning to a given page title or passage ID."
+    },
+    {
+      "name": "changes_since",
+      "description": "Return paragraph-level Wikipedia edits, moves, and new pages since a timestamp for specific pages, prefixes, or patterns."
+    },
+    {
+      "name": "watch_page",
+      "description": "Register a webhook callback to be notified when a Wikipedia page, prefix, or wildcard family changes."
+    },
+    {
+      "name": "get_key",
+      "description": "Request a free WikiVectors API key via email approval without leaving the chat (works with no key)."
+    }
+  ],
+  "prompts": [
+    {
+      "name": "ask-wikipedia",
+      "description": "Answer a factual question from today's Wikipedia with exact revision citations.",
+      "arguments": [
+        "question"
+      ],
+      "text": "Call the WikiVectors answer_question tool for: ${arguments.question}\n\nAnswer using only what Wikipedia states, include the exact Wikipedia revision permalink(s) and CC BY-SA 4.0 attribution, and clearly say if Wikipedia does not answer the question."
+    },
+    {
+      "name": "search-wikipedia",
+      "description": "Find the most relevant current Wikipedia passages on a topic with revision links.",
+      "arguments": [
+        "topic"
+      ],
+      "text": "Call the WikiVectors search_wikipedia tool for: ${arguments.topic}\n\nSummarize the most relevant findings with clickable Wikipedia revision permalinks and note any inline warning flags (such as citation needed) if present."
+    },
+    {
+      "name": "check-wikipedia-claims",
+      "description": "Fact-check one or more claims against current Wikipedia in a single batch call.",
+      "arguments": [
+        "claims"
+      ],
+      "text": "Split the following claims into typed yes/no or factual checks and call the WikiVectors answer_question tool with its checks parameter:\n\n${arguments.claims}\n\nReport each claim as True, False, or Not stated on Wikipedia, with its exact Wikipedia revision permalink."
+    },
+    {
+      "name": "wikipedia-facts",
+      "description": "Extract structured infobox facts for a Wikipedia page.",
+      "arguments": [
+        "title"
+      ],
+      "text": "Call the WikiVectors get_page_facts tool for: ${arguments.title}\n\nPresent the key infobox facts cleanly (preserving dates and links) along with the exact Wikipedia revision permalink and CC BY-SA 4.0 attribution."
+    },
+    {
+      "name": "wikipedia-changes",
+      "description": "Summarize recent paragraph-level Wikipedia edits for a page or topic.",
+      "arguments": [
+        "subject"
+      ],
+      "text": "Use the WikiVectors identify or find_titles tool if needed, then call changes_since for: ${arguments.subject}\n\nSummarize what changed at the paragraph level and include Wikipedia diff URLs for each edit."
+    }
+  ]
+}

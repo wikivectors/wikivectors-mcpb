@@ -1,0 +1,24 @@
+name: Test & Validate MCPB
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Run unit tests
+        run: node --test tests/mcpb.test.mjs
+      - name: Validate manifest with @anthropic-ai/mcpb
+        run: npx -y @anthropic-ai/mcpb validate manifest.json
+      - name: Pack .mcpb archive
+        run: npx -y @anthropic-ai/mcpb pack . wikivectors.mcpb && test -s wikivectors.mcpb
