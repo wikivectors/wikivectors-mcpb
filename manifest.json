@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "wikivectors",
   "display_name": "WikiVectors",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Fresh English Wikipedia for Claude Desktop: search, cited answers, batch claim checks, infobox facts, tables, and edits within the hour.",
   "long_description": "WikiVectors connects Claude Desktop to current English Wikipedia, updated within the hour of edits.\n\n- **11 MCP tools** covering hybrid search, short cited answers, batch claim verification (up to 10 typed checks per call), full pages, infobox facts, structured tables, entity disambiguation, title prefix/wildcard listings, semantic similarity, change feeds, and page watches.\n- **Trustworthy citations**: every passage includes its Wikipedia link, exact revision permalink, and CC BY-SA 4.0 attribution.\n- **Zero setup friction**: runs on Claude Desktop's built-in Node.js runtime with zero npm dependencies. Your optional API key is stored in the OS keychain (1,000 free searches/month at https://wikivectors.com/account). Leave the key blank to try `search_wikipedia` and `get_pages` with no key (500/hour), or ask Claude to call `get_key`.",
   "author": {

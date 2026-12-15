@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0 (2026-12-15)
+
+- Added MCP `2026-07-28` + `2025-11-25` parity: tracks the negotiated `MCP-Protocol-Version` from `initialize` and forwards it on every subsequent request, serializing pipelined calls behind any in-flight `initialize`.
+- Sends Streamable HTTP `Accept: application/json, text/event-stream`, supports `server/discover`, and preserves server JSON-RPC error codes such as `-32022` (`UnsupportedProtocolVersionError`) on HTTP 400.
+
 ## 0.1.0 (2026-12-15)
 
 - Initial MCPB v0.3 Desktop Extension for Claude Desktop and MCPB-compatible hosts.

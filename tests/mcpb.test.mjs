@@ -196,3 +196,55 @@ test("server returns clear non-leaking error on 401 and -32700 on invalid JSON",
     await mock.close();
   }
 });
+
+test("server negotiates MCP 2026-07-28 protocolVersion across pipelined calls and preserves -32022 errors", async () => {
+  const seen = [];
+  const mock = await startMockServer((req, res) => {
+    let body = "";
+    req.on("data", (c) => (body += c));
+    req.on("end", () => {
+      const msg = JSON.parse(body);
+      seen.push({ headers: req.headers, msg });
+      if (msg.id === undefined) {
+        res.writeHead(202);
+        res.end();
+        return;
+      }
+      if (msg.method === "initialize") {
+        setTimeout(() => {
+          res.writeHead(200, { "Content-Type": "application/json", "MCP-Protocol-Version": "2026-07-28" });
+          res.end(JSON.stringify({ jsonrpc: "2.0", id: msg.id, result: { protocolVersion: "2026-07-28", resultType: "complete" } }));
+        }, 30);
+        return;
+      }
+      if (msg.params && msg.params._meta && msg.params._meta["io.modelcontextprotocol/protocolVersion"] === "2099-01-01") {
+        res.writeHead(400, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ jsonrpc: "2.0", id: msg.id, error: { code: -32022, message: "Unsupported protocol version" } }));
+        return;
+      }
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ jsonrpc: "2.0", id: msg.id, result: { ok: true } }));
+    });
+  });
+
+  try {
+    const res = await runServer(
+      [
+        { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2026-07-28" } },
+        { jsonrpc: "2.0", method: "notifications/initialized" },
+        { jsonrpc: "2.0", id: 2, method: "tools/list", params: {} },
+        { jsonrpc: "2.0", id: 3, method: "tools/list", params: { _meta: { "io.modelcontextprotocol/protocolVersion": "2099-01-01" } } },
+      ],
+      { WIKIVECTORS_BASE_URL: mock.url, WIKIVECTORS_KEY: "wv_live_test" }
+    );
+    assert.equal(res.code, 0);
+    assert.equal(seen.length, 4);
+    assert.match(seen[0].headers.accept, /text\/event-stream/);
+    assert.equal(seen[1].headers["mcp-protocol-version"], "2026-07-28");
+    assert.equal(seen[2].headers["mcp-protocol-version"], "2026-07-28");
+    const byId = Object.fromEntries(res.messages.map((m) => [m.id, m]));
+    assert.equal(byId[3].error.code, -32022);
+  } finally {
+    await mock.close();
+  }
+});
